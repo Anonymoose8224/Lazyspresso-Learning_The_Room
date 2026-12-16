@@ -24,6 +24,7 @@ namespace UnityEditor.ProBuilder
         static bool s_SelectedElementGroupsDirty = true;
         static bool s_SelectedFacesInEditAreaDirty = true;
         static bool s_SelectionBoundsDirty = true;
+        static bool s_MeshModificationInProgress;
 
         static Bounds s_SelectionBounds = new Bounds();
         static Dictionary<ProBuilderMesh, List<Face>> s_SelectedFacesInEditArea = new Dictionary<ProBuilderMesh, List<Face>>();
@@ -127,6 +128,7 @@ namespace UnityEditor.ProBuilder
             Selection.selectionChanged += OnObjectSelectionChanged;
             Undo.undoRedoPerformed += UndoRedoPerformed;
             ProBuilderMesh.elementSelectionChanged += ElementSelectionChanged;
+            ProBuilderMesh.versionChanged += MeshVersionChanged;
             PrefabUtility.prefabInstanceReverted += PrefabInstanceReverted;
             EditorMeshUtility.meshOptimized += (x, y) => { s_ElementCountsDirty = true; };
             ProBuilderMesh.componentWillBeDestroyed += RemoveMeshFromSelectionInternal;
@@ -134,15 +136,43 @@ namespace UnityEditor.ProBuilder
             ProBuilderEditor.selectModeChanged += SelectModeChanged;
             ToolManager.activeToolChanged += ActiveToolChanged;
             ToolManager.activeContextChanged += ActiveToolChanged;
+            VertexManipulationTool.beforeMeshModification += BeforeMeshModification;
             VertexManipulationTool.afterMeshModification += AfterMeshModification;
             PrefabStage.prefabStageOpened += OnPrefabStageChanged;
             PrefabStage.prefabStageClosing += OnPrefabStageChanged;
             OnObjectSelectionChanged();
         }
 
+        [InitializeOnEnterPlayMode]
+        static void ResetStaticsOnLoad()
+        {
+            s_SelectedFacesInEditArea.Clear();
+            s_SelectedObjectCount = 0;
+            s_SelectedVertexCount = 0;
+            s_SelectedSharedVertexCount = 0;
+            s_SelectedFaceCount = 0;
+            s_SelectedEdgeCount = 0;
+
+            s_SelectedFaceCountObjectMax = 0;
+            s_SelectedEdgeCountObjectMax = 0;
+            s_SelectedVertexCountObjectMax = 0;
+            s_SelectedSharedVertexCountObjectMax = 0;
+            s_SelectedCoincidentVertexCountMax = 0;
+
+            s_TotalVertexCount = 0;
+            s_TotalFaceCount = 0;
+            s_TotalEdgeCount = 0;
+            s_TotalCommonVertexCount = 0;
+            s_TotalVertexCountCompiled = 0;
+            s_TotalTriangleCountCompiled = 0;
+            s_SelectionBounds = new Bounds();
+
+            OnObjectSelectionChanged();
+        }
+
         static void PrefabInstanceReverted(GameObject obj)
         {
-            if(obj.TryGetComponent<ProBuilderMesh>(out _))
+            if (obj.TryGetComponent<ProBuilderMesh>(out _))
                 OnObjectSelectionChanged();
         }
 
@@ -229,7 +259,13 @@ namespace UnityEditor.ProBuilder
 
         static void ActiveToolChanged() => InvalidateCaches();
 
-        static void AfterMeshModification(IEnumerable<ProBuilderMesh> selection) => InvalidateCaches();
+        internal static void BeforeMeshModification(IEnumerable<ProBuilderMesh> selection) => s_MeshModificationInProgress = true;
+
+        internal static void AfterMeshModification(IEnumerable<ProBuilderMesh> selection)
+        {
+            s_MeshModificationInProgress = false;
+            InvalidateCaches();
+        }
 
         //Ensure the selection is cleaned when entering/exiting a prefab stage
         static void OnPrefabStageChanged(PrefabStage _) => InvalidateCaches();
@@ -264,6 +300,17 @@ namespace UnityEditor.ProBuilder
         static void ElementSelectionChanged(ProBuilderMesh mesh)
         {
             InvalidateCaches();
+        }
+
+        static void MeshVersionChanged(ProBuilderMesh mesh)
+        {
+            if (s_MeshModificationInProgress)
+            {
+                s_ElementCountsDirty = true;
+                s_SelectionBoundsDirty = true;
+            }
+            else
+                InvalidateCaches();
         }
 
         internal static void RecalculateSelectedElementGroups()

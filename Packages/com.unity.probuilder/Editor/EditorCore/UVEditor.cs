@@ -92,14 +92,11 @@ namespace UnityEditor.ProBuilder
         static readonly Color SELECTED_COLOR_MANUAL = new Color(1f, .68f, 0f, .39f);
         static readonly Color SELECTED_COLOR_AUTO = new Color(0f, .785f, 1f, .39f);
 
-#if UNITY_STANDALONE_OSX
-        public bool ControlKey { get { return Event.current.modifiers == EventModifiers.Command; } }
-    #else
         public bool ControlKey
         {
-            get { return Event.current.modifiers == EventModifiers.Control; }
+            get { return EditorGUI.actionKey; }
         }
-#endif
+
         public bool ShiftKey
         {
             get { return Event.current.modifiers == EventModifiers.Shift; }
@@ -316,11 +313,11 @@ namespace UnityEditor.ProBuilder
             Texture2D scaleIcon = (Texture2D)loadIconMethod.Invoke(null, new object[] { "ScaleTool" });
             Texture2D viewIcon = (Texture2D)loadIconMethod.Invoke(null, new object[] { "ViewToolMove" });
 
-            icon_textureMode_on = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_ShowTexture_On", IconSkin.Pro);
-            icon_textureMode_off = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_ShowTexture_Off", IconSkin.Pro);
+            icon_textureMode_on = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_ShowTexture_On");
+            icon_textureMode_off = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_ShowTexture_Off");
 
-            icon_sceneUV_on = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_Manip_On", IconSkin.Pro);
-            icon_sceneUV_off = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_Manip_Off", IconSkin.Pro);
+            icon_sceneUV_on = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_Manip_On");
+            icon_sceneUV_off = IconUtility.GetIcon("UVEditor/ProBuilderGUI_UV_Manip_Off");
 
             gc_RenderUV.image = IconUtility.GetIcon("UVEditor/camera-64x64");
 
@@ -547,13 +544,17 @@ namespace UnityEditor.ProBuilder
             GUI.FocusControl(string.Empty);
             bool update = false;
 
+            Vector2 originalHandlePosition = handlePosition;
+
             // Make sure all TextureGroups are auto-selected
             for (int i = 0; i < selection.Length; i++)
             {
                 if (selection[i].selectedFaceCount > 0)
                 {
                     int fc = selection[i].selectedFaceCount;
-                    selection[i].SetSelectedFaces(SelectTextureGroups(selection[i], selection[i].selectedFacesInternal));
+                    selection[i].SetSelectedFaces(
+                        SelectTextureGroups(selection[i], selection[i].selectedFacesInternal)
+                    );
 
                     // kinda lame... this will cause setSelectedUVsWithSceneView to be called again.
                     if (fc != selection[i].selectedFaceCount)
@@ -567,9 +568,8 @@ namespace UnityEditor.ProBuilder
             if (update)
             {
                 // UpdateSelection clears handlePosition
-                Vector2 storedHandlePosition = handlePosition;
                 ProBuilderEditor.Refresh();
-                SetHandlePosition(storedHandlePosition, true);
+                SetHandlePosition(originalHandlePosition, true);
             }
 
             CopySelectionUVs(out uv_origins);
@@ -2529,6 +2529,12 @@ namespace UnityEditor.ProBuilder
         static Rect ActionWindowDragRect = new Rect(0, 6, 10000, 30);
         static Editor uv2Editor = null;
 
+        [InitializeOnEnterPlayMode]
+        static void ResetStaticsOnLoad()
+        {
+            uv2Editor = null;
+        }
+
         void DrawActionWindow(int windowIndex)
         {
             if (channel == 0)
@@ -2611,7 +2617,10 @@ namespace UnityEditor.ProBuilder
                     {
                         pb.ToMesh();
                         pb.Refresh();
+                        pb.Optimize();
                     }
+                    ProBuilderEditor.Refresh();
+                    SceneView.RepaintAll();
                 }
 
                 foreach (var kvp in MeshSelection.selectedFacesInEditZone)

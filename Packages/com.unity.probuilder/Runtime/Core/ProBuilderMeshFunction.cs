@@ -24,6 +24,12 @@ namespace UnityEngine.ProBuilder
             InvalidateCaches();
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ResetStaticsOnLoad()
+        {
+            s_CachedHashSet.Clear();
+        }
+
 #if ENABLE_DRIVEN_PROPERTIES
         // Using the internal callbacks here to avoid registering this component as "enable-able"
         void OnEnableINTERNAL()
@@ -137,6 +143,8 @@ namespace UnityEngine.ProBuilder
                     m_VersionIndex = 1;
                 m_InstanceVersionIndex = m_VersionIndex;
             }
+
+            versionChanged?.Invoke(this);
         }
 
         /// <summary>
@@ -160,8 +168,8 @@ namespace UnityEngine.ProBuilder
             InvalidateSharedTextureLookup();
             m_Colors = null;
             m_MeshFormatVersion = k_MeshFormatVersion;
-            IncrementVersionIndex();
             ClearSelection();
+            IncrementVersionIndex();
         }
 
         internal void EnsureMeshFilterIsAssigned()
@@ -484,7 +492,8 @@ namespace UnityEngine.ProBuilder
         {
             mesh = mesh != null
                 ? Instantiate(mesh)
-                : new Mesh() { name = $"pb_Mesh{this.GetObjectId()}" };
+                : new Mesh();
+            mesh.name = $"pb_Mesh{this.GetObjectId()}";
 
             if (meshSyncState == MeshSyncState.InSync)
             {

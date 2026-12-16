@@ -27,17 +27,20 @@ public class PianoBrain : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         instance = this;
     }
 
     private void OnEnable()
     {
-        Debug.Log($"PianoBrain CREATED: {GetInstanceID()}");
+        Debug.Log($"PianoBrain CREATED: {GetEntityId()}");
+
         if (pianoControls == null)
             pianoControls = new PlayerControls();
 
         pianoControls.Piano.PianoButtonClick.performed += PianoKeyClick;
         pianoControls.Enable();
+
         playerComb.Clear();
     }
 
@@ -45,7 +48,6 @@ public class PianoBrain : MonoBehaviour
     {
         pianoControls.Piano.PianoButtonClick.performed -= PianoKeyClick;
         pianoControls.Disable();
-
     }
 
     public void ReadNote(int note)
@@ -54,15 +56,17 @@ public class PianoBrain : MonoBehaviour
 
         int i = playerComb.Count - 1;
 
-
         if (correctPswd[i] != note)
         {
             int ind = 0;
+
             if (!hasGivenReward)
             {
                 auds.PlaySound(ind);
             }
+
             Debug.Log("wrong note");
+
             playerComb.Clear();
             return;
         }
@@ -70,8 +74,8 @@ public class PianoBrain : MonoBehaviour
         if (playerComb.Count == correctPswd.Count)
         {
             Debug.Log("Correct");
-            playerComb.Clear();
 
+            playerComb.Clear();
 
             if (!hasGivenReward)
             {
@@ -83,9 +87,11 @@ public class PianoBrain : MonoBehaviour
             }
         }
     }
+
     private IEnumerator FirstSolveSequence()
     {
         inputLocked = true;
+
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
 
@@ -95,6 +101,7 @@ public class PianoBrain : MonoBehaviour
         puzzSolve.PuzzleSystem();
 
         hasGivenReward = true;
+
         yield return new WaitForSeconds(auds.GetMusLength());
 
         pianointer.PianoExit();
@@ -104,29 +111,35 @@ public class PianoBrain : MonoBehaviour
         inputLocked = false;
     }
 
-
-    private void PianoKeyClick(UnityEngine.InputSystem.InputAction.CallbackContext ctx)
+    private void PianoKeyClick(
+        UnityEngine.InputSystem.InputAction.CallbackContext ctx)
     {
-        Debug.Log($"INPUT FIRED on: {GetInstanceID()}");
+        Debug.Log($"INPUT FIRED on: {GetEntityId()}");
 
-        if (inputLocked) return;
+        if (inputLocked)
+            return;
+
         inputLocked = true;
+
         Invoke(nameof(ResetInput), 0.05f);
 
-        Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+        Ray ray = Camera.main.ScreenPointToRay(
+            Mouse.current.position.ReadValue()
+        );
 
-            if (Physics.Raycast(ray, out RaycastHit hit))
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            PianoKey pianoKeys = hit.collider.GetComponent<PianoKey>();
+
+            if (pianoKeys != null)
             {
-                PianoKey pianoKeys = hit.collider.GetComponent<PianoKey>();
-                if (pianoKeys != null)
-                {
-                    pianoKeys.PlayNote();
-                }
+                pianoKeys.PlayNote();
             }
+        }
     }
+
     private void ResetInput()
     {
         inputLocked = false;
     }
-
 }

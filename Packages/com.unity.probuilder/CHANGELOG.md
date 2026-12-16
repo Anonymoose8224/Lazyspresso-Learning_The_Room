@@ -5,6 +5,81 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [6.1.4] - 2026-10-21
+
+### Fixed
+
+- [UUM-158028] Fixed the Move, Rotate and Scale tools drifting while dragging vertices, edges or faces, applying the drag offset repeatedly instead of once.
+
+## [6.1.3] - 2026-10-07
+
+### Fixed
+
+- [UUM-155018] Fixed rect selection in URP not selecting any vertices, edges or faces when Select Hidden is disabled.
+- [UUM-149791] Fixed the First Vertex pivot ending up offset from the shape after resizing an existing shape or shift-duplicating one with the Shape tool.
+- [UUM-148935] Fixed `VectorHash`/`IntVec2`/`IntVec3`/`IntVec4` producing different hash codes on different runtimes and architectures (e.g. Mono vs CoreCLR), and fixed a `GetHashCode` contract violation where positions considered equal by `IntVec3.Equals` could still hash differently, silently breaking vertex welding.
+- [UUM-150702] Fixed the ProBuilderDefault and Checker materials referencing a stale shader ID, causing ProBuilder meshes to render magenta when a scene was opened.
+- [UUM-148237] Fixed the "Lightmap UVs Settings" foldout in ProBuilder Preferences not opening when clicking its title.
+- [UUM-133528] Fixed an issue where using some UV Editor actions would clear a mesh's Lightmap UVs without regenerating them.
+- [UUM-148243] Fixed the Dimensions Overlay not updating when resizing a PolyShape or primitive Shape in the Scene View.
+- Fixed the Select Hidden (Select Back Faces) toggle icon missing from the Tool Settings overlay due to a filename casing mismatch.
+
+### Changes
+
+- Made the ProBuilder Editor actions available in GameObject context in the action overlay.
+- Replaced the `ProBuilder/Diffuse Vertex Color` and `ProBuilder/Diffuse Texture Blend` surface shaders with Shader Graph equivalents.
+
+## [6.1.2] - 2026-06-11
+
+### Fixed
+
+- [UUM-144587] Fixed an bug where importing the package was breaking the scene view rendering and spamming the console with errors.
+
+## [6.1.1] - 2026-06-10
+
+### Changes
+
+- Regenerated most of probuilder assets to get a more recent serialized version. 
+- Removing old CONTRIBUTING.md file
+
+## [6.1.0] - 2026-06-05
+
+### Internal
+
+- [UUM-138957] Removed ProBuilder Runtime tests references to UnityEditor.
+
+### Changes
+
+- Added the ProBuilder Actions overlay to add another way for users to directly access actions in the scene.
+- [UUM-138261] Fixed an issue where the move handle could create an incorrect displacement of selected elements.
+- [UUM-136930] Fixed Arch circumference field not being fully readable in the editor.
+- [UUM-132698] Fixed incorrect snapping of the UV Editor MoveTool in the scene. 
+- [UUM-131032] Added a reset of static variables when entering playmode to allow fast enter playmode compatibility.
+- [UUM-138539] Removed the pb_ObjectArray file that was deprecated 8 years ago and is not used amymore.
+- [UUM-138960] Removed a large utility dictionary to reduce binary size and runtime memory overhead. 
+
+### Fixed
+
+- [UUM-141074] Fixed an issue where the CreateShape and CreatePolyshape tools would not properly snap to the grid.
+- [UUM-133529] Fixed an issue where ProBuilder GameObjects could not change back to 3D shapes after being changed to Plane or Sprite.
+- [UUM-133861] Fixed "Look rotation viewing vector is zero" log being spammed when holding shift while using a create tool such as Create Sprite.
+- [UUM-133859] Fixed an issue in URP projects where the Editor would recompile scripts when after a rectangle selection in ProBuilder. 
+- [UUM-133530] Fixed the `Set Double Sided` custom action in the Editor Sample, which was previously remaining disabled.
+- [UUM-133530] Ensured that the context menu respects the value of `MenuAction.enabled`.
+- [UUM-133531] Fixed component icons in Light theme.
+- [UUM-133526] Material Editor: fixed a warning (`GUI Error: Invalid GUILayout state in MaterialEditor view.`) that was thrown when deleting an extra material slot.
+- Fixed warnings related to obsolete API calls with Unity 6.4 and onwards.
+
+## [6.0.9] - 2026-01-30
+
+### Fixed
+
+- [PBLD-276] Fixed a bug where dragging a single face from a connected texture group in the UV Editor caused a visual distortion during the drag operation.
+- [PBLD-279] Fixed an issue where serialization warning would appear upon creating a ProBuilder Shape.
+- [PBLD-284] Fixed InstanceID obsolescence warning appearing on 6000.4 and newer versions.
+- Fixed an issue where a proper unique name wasn't set on duplicated ProBuilder meshes.
+- [UUM-133756] Fixed the help icon for ProBuilder components pointing to the wrong documentation link. It now points to https://docs.unity3d.com/Packages/com.unity.probuilder@latest.
+
 ## [6.0.8] - 2025-11-17
 
 ### Fixed
